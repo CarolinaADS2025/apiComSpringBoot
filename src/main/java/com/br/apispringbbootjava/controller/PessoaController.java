@@ -22,7 +22,7 @@ import java.util.List;
 @Tag(name = "Pessoa", description = "Endpoints para gerenciamento de pessoas")
 @RestController
 @RequestMapping("/api/pessoas")
-@CrossOrigin(origins = "*")
+@CrossOrigin(value = "*")
 public class PessoaController {
 
     @Autowired
