@@ -1,5 +1,6 @@
 package com.br.apispringbbootjava.controller;
 
+import com.br.apispringbbootjava.construtor.PessoaConstrutor;
 import com.br.apispringbbootjava.dto.PessoaModeloDTO;
 import com.br.apispringbbootjava.model.PessoaModel;
 import com.br.apispringbbootjava.service.PessoaService;
@@ -11,56 +12,78 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import jakarta.validation.Valid;
 
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.EntityModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 @Tag(name = "Pessoa", description = "Endpoints para gerenciamento de pessoas")
 @RestController
 @RequestMapping("/api/pessoas")
-@CrossOrigin(value = "*")
+@CrossOrigin(origins = "*")
 public class PessoaController {
 
     @Autowired
     private PessoaService pessoaService;
+    @Autowired
+    private PessoaConstrutor pessoaConstrutor;
+
+  @GetMapping("/pessoas")
+public CollectionModel<EntityModel<PessoaModel>> listar() {
+    List<EntityModel<PessoaModel>> pessoas = StreamSupport.stream(
+            pessoaService.buscarTodasPessoas().spliterator(), false)
+            .map(pessoaConstrutor::toModel)
+            .collect(Collectors.toList());
+
+    return CollectionModel.of(pessoas,
+            linkTo(methodOn(PessoaController.class).listar()).withSelfRel());
+}
+
 
     // ------------------- CREATE -------------------
     @Operation(summary = "Criar nova pessoa")
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "201", description = "Pessoa criada com sucesso"),
-        @ApiResponse(responseCode = "400", description = "Dados inválidos")
+            @ApiResponse(responseCode = "201", description = "Pessoa criada com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos")
     })
     @PostMapping
     public ResponseEntity<PessoaModel> criarPessoa(
             @RequestBody(description = "Objeto de pessoa a ser criado", required = true)
-            @Valid @RequestBody PessoaModel pessoaModel) {
-        PessoaModel pessoaSalva = pessoaService.cadastrarPessoa(pessoaModel);
-        return ResponseEntity.status(201).body(pessoaSalva);
+            @Valid @org.springframework.web.bind.annotation.RequestBody PessoaModel pessoaModel) {
+        return pessoaService.cadastrarPessoa(pessoaModel);
     }
 
     // ------------------- READ ALL -------------------
     @Operation(summary = "Listar todas as pessoas")
     @GetMapping
-    public ResponseEntity<List<PessoaModeloDTO>> listarTodasPessoas() {
-        List<PessoaModeloDTO> pessoas = pessoaService.buscarTodasPessoas();
-        return ResponseEntity.ok(pessoas);
+    public ResponseEntity<Iterable<PessoaModeloDTO>> listarTodasPessoas() {
+        return pessoaService.buscarTodasPessoas();
     }
 
     // ------------------- READ BY ID -------------------
     @Operation(summary = "Buscar pessoa por ID",
             responses = {
-                @ApiResponse(responseCode = "200", description = "Pessoa encontrada"),
-                @ApiResponse(responseCode = "404", description = "Pessoa não encontrada")
+                    @ApiResponse(responseCode = "200", description = "Pessoa encontrada"),
+                    @ApiResponse(responseCode = "404", description = "Pessoa não encontrada")
             })
     @GetMapping("/{id}")
     public ResponseEntity<PessoaModel> buscarPessoaPorId(
             @Parameter(name = "id", description = "ID da pessoa", required = true)
             @PathVariable Long id) {
-        return pessoaService.buscarPessoaPorId(id);
+        return pessoaService.buscaPessoaPorId(id);
     }
 
     // ------------------- UPDATE -------------------
@@ -70,9 +93,9 @@ public class PessoaController {
             @Parameter(name = "id", description = "ID da pessoa a ser atualizada", required = true)
             @PathVariable Long id,
             @RequestBody(description = "Objeto de pessoa com dados atualizados", required = true)
-            @Valid @RequestBody PessoaModel pessoaModel) {
+            @Valid @org.springframework.web.bind.annotation.RequestBody PessoaModel pessoaModel) {
 
-        pessoaModel.setId(id); // garante que atualiza o registro correto
+        pessoaModel.setId(id);
         return pessoaService.atualizarPessoa(pessoaModel);
     }
 
@@ -83,7 +106,7 @@ public class PessoaController {
             @Parameter(name = "id", description = "ID da pessoa a ser atualizada parcialmente", required = true)
             @PathVariable Long id,
             @RequestBody(description = "Objeto com campos a serem atualizados")
-            @RequestBody PessoaModel pessoaModel) {
+            @org.springframework.web.bind.annotation.RequestBody PessoaModel pessoaModel) {
 
         return pessoaService.atualizacaoParcial(id, pessoaModel);
     }
