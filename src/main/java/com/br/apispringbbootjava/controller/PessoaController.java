@@ -1,6 +1,5 @@
 package com.br.apispringbbootjava.controller;
 
-import com.br.apispringbbootjava.construtor.PessoaConstrutor;
 import com.br.apispringbbootjava.dto.PessoaModeloDTO;
 import com.br.apispringbbootjava.model.PessoaModel;
 import com.br.apispringbbootjava.service.PessoaService;
@@ -11,21 +10,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import jakarta.validation.Valid;
 
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.hateoas.CollectionModel;
-import org.springframework.hateoas.EntityModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,20 +26,6 @@ public class PessoaController {
 
     @Autowired
     private PessoaService pessoaService;
-    @Autowired
-    private PessoaConstrutor pessoaConstrutor;
-
-  @GetMapping("/pessoas")
-public CollectionModel<EntityModel<PessoaModel>> listar() {
-    List<EntityModel<PessoaModel>> pessoas = StreamSupport.stream(
-            pessoaService.buscarTodasPessoas().spliterator(), false)
-            .map(pessoaConstrutor::toModel)
-            .collect(Collectors.toList());
-
-    return CollectionModel.of(pessoas,
-            linkTo(methodOn(PessoaController.class).listar()).withSelfRel());
-}
-
 
     // ------------------- CREATE -------------------
     @Operation(summary = "Criar nova pessoa")
@@ -121,10 +95,5 @@ public CollectionModel<EntityModel<PessoaModel>> listar() {
         return pessoaService.deletarPessoa(id);
     }
 
-    // ------------------- SECURE ENDPOINT EXAMPLE -------------------
-    @Operation(summary = "Exemplo de endpoint seguro", security = @SecurityRequirement(name = "bearerAuth"))
-    @GetMapping("/protegido")
-    public ResponseEntity<String> endpointSeguro() {
-        return ResponseEntity.ok("Acesso permitido com token!");
-    }
+    
 }
